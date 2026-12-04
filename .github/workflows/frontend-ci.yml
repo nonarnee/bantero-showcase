@@ -1,0 +1,65 @@
+# 프런트엔드 CI: Node(.nvmrc) + Yarn 4(Corepack, package.json 의 packageManager)로 install --immutable, typecheck, test, build 를 실행한다.
+# 범위: 설치·타입·단위 시험·빌드만. 브라우저 점검(check:browser)·서버 연동 E2E·배포·비밀값 사용은 포함하지 않는다. 계획: docs/ci/frontend-ci.md(비공개 원본 문서)
+name: Frontend CI
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.nvmrc'
+      - '.github/workflows/frontend-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.nvmrc'
+      - '.github/workflows/frontend-ci.yml'
+
+# 저장소 내용을 읽는 권한만 준다. pull_request_target 은 쓰지 않는다.
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: yarn typecheck, test, build (Node from .nvmrc, Yarn 4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 프로젝트 기준 버전(.nvmrc: 24.22.1). 해석에 실패하면 아래 환경 출력으로 실제 버전을 확인한다.
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # package.json 의 packageManager(yarn@4.18.1)를 Corepack 이 받아 쓴다. 의존성 캐시는 쓰지 않는다(최소 구성).
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Show environment
+        run: |
+          node --version
+          yarn --version
+
+      - name: Install (lockfile 고정)
+        run: yarn install --immutable
+
+      - name: Typecheck
+        run: yarn typecheck
+
+      - name: Test
+        run: yarn test
+
+      - name: Build
+        run: yarn build

@@ -1,0 +1,100 @@
+.toolbarWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hint {
+  color: var(--color-text-caption);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip,
+.sortButton {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-lowest);
+  color: var(--color-text-body);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.sortButton {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-caption);
+}
+
+.sortButton[aria-pressed='true'] {
+  color: var(--color-text-main);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.list {
+  display: block;
+}
+
+.thread {
+  border-top: 1px solid var(--color-border);
+}
+
+.thread:first-child {
+  border-top: 0;
+}
+
+.node {
+  min-width: 0;
+}
+
+/* 자식 답글: 부모 바로 아래에 중첩하고 연결선으로 부모와 묶는다. 모바일은 간격을 작게 쓴다. */
+.children {
+  margin-left: 2px;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--color-border-strong);
+}
+
+/* 들여쓰기 상한을 넘은 깊이: 더 들여쓰지 않는다(깊이 라벨·점선은 CommentItem이 표시). */
+.childrenFlat {
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 768px) {
+  .children {
+    margin-left: var(--space-2);
+    padding-left: 14px;
+  }
+}
+
+.empty {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-card);
+  color: var(--color-text-caption);
+  text-align: center;
+}

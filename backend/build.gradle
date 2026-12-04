@@ -1,0 +1,49 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+}
+
+group = 'com.bantero'
+version = '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+        // 프로젝트 기준 배포판은 Temurin(Adoptium). 패치 버전(docs/IMPLEMENTATION-v01.md §2.1)은 toolchain으로 고정할 수 없어
+        // .sdkmanrc 와 CI 에서 맞춘다. 자동 프로비저닝(foojay) 플러그인은 의도적으로 쓰지 않는다.
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform(SpringBootPlugin.BOM_COORDINATES)
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    // B0-β 보안 체인(ADR 0014, PR-1(a)). 버전은 Boot BOM 이 정한다.
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    // 제약 위반의 제약 이름·SQLState 를 단언하기 위해 테스트 컴파일 클래스패스에도 드라이버가 필요하다.
+    testImplementation 'org.postgresql:postgresql'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // 공유 컨테이너와 TRUNCATE 기반 격리를 쓰므로 테스트를 병렬로 실행하지 않는다.
+    maxParallelForks = 1
+}

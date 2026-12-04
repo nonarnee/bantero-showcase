@@ -1,0 +1,197 @@
+.item {
+  min-width: 0;
+  padding: var(--space-4) 0;
+  scroll-margin-bottom: calc(var(--composer-height, 0px) + var(--space-4));
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.nested {
+  padding: var(--space-2) 0;
+}
+
+/* 들여쓰기가 멈춘 깊이: 같은 열에 쌓이므로 점선 연결선과 깊이 라벨로 계층을 구분한다. */
+.capped {
+  padding-left: var(--space-2);
+  border-left: 2px dashed var(--color-border-strong);
+}
+
+.depthLabel {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-caption);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.unresolved {
+  margin-bottom: var(--space-1);
+  color: #b3261e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.deleted {
+  color: var(--color-text-caption);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.avatar,
+.avatarAi {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-low);
+  color: var(--color-text-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.avatarAi {
+  background: var(--color-ai-bg);
+  color: var(--color-ai-text);
+}
+
+.name {
+  min-width: 0;
+  color: var(--color-text-main);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  color: var(--color-text-caption);
+  font-size: 12px;
+}
+
+.body {
+  margin-top: var(--space-2);
+  color: var(--color-text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mention {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--color-text-caption);
+  font-size: 14px;
+}
+
+.replyButton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-caption);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.replyButton:hover {
+  background: var(--color-surface-low);
+  color: var(--color-primary);
+}
+
+.replyButton[aria-pressed='true'] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.deleteButton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-caption);
+  font-size: 14px;
+}
+
+.deleteButton:hover {
+  background: var(--color-surface-low);
+  color: #b3261e;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-low);
+}
+
+.confirmText {
+  min-width: 0;
+  color: var(--color-text-main);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirmCancel,
+.confirmDelete {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-lowest);
+  color: var(--color-text-main);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.confirmDelete {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+
+.confirmCancel[aria-disabled='true'],
+.confirmDelete[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.deleteError {
+  flex-basis: 100%;
+  color: #b3261e;
+  font-size: 14px;
+  line-height: 1.5;
+}

@@ -1,0 +1,21 @@
+.ai,
+.human {
+  flex: none;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.ai {
+  background: var(--color-ai-bg);
+  color: var(--color-ai-text);
+  border: 1px solid var(--color-ai-border);
+}
+
+.human {
+  background: var(--color-surface-low);
+  color: var(--color-text-caption);
+  border: 1px solid var(--color-border);
+}

@@ -1,0 +1,228 @@
+PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+################ t1.sql
+== T1a 원댓글(두 컬럼 NULL) 삽입: 복합 FK MATCH SIMPLE 이 NULL을 검사하지 않는지
+   r
+--------
+ T1a ok
+(1 row)
+
+== T1b 같은 게시글 답글
+   r
+--------
+ T1b ok
+(1 row)
+
+== T1c 다른 게시글의 댓글을 부모로 (복합 FK가 단독으로 막는지)
+ERROR:  insert or update on table "comments" violates foreign key constraint "fk_reply"
+DETAIL:  Key (post_id, reply_to_comment_id)=(00000000-0000-0000-0000-0000000000b2, 10000000-0000-0000-0000-000000000001) is not present in table "comments".
+== T1c2 대조: 단순 FK(comments(id))였다면? -> 별도 테이블로 확인
+                    r                     | count
+------------------------------------------+-------
+ T1c2 단순 FK는 다른 게시글 부모를 허용함 |     1
+(1 row)
+
+== T1d root 한쪽만 NULL
+== T1e 자기 참조
+== T1f ACTIVE인데 body NULL
+ERROR:  new row for relation "comments" violates check constraint "ck_both"
+DETAIL:  Failing row contains (bc3804a4-6b37-4706-91a8-7bc97253a4e6, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, null, 10000000-0000-0000-0000-000000000001, half, ACTIVE, 2026-10-28 14:57:35.015386+00, null, null).
+ERROR:  new row for relation "comments" violates check constraint "ck_self_reply"
+DETAIL:  Failing row contains (10000000-0000-0000-0000-000000000009, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, 10000000-0000-0000-0000-000000000001, 10000000-0000-0000-0000-000000000009, self, ACTIVE, 2026-10-28 14:57:35.015469+00, null, null).
+ERROR:  new row for relation "comments" violates check constraint "ck_state"
+DETAIL:  Failing row contains (4ca6bf7e-47d0-4dc3-a1f6-34e27a12188e, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, null, null, null, ACTIVE, 2026-10-28 14:57:35.01552+00, null, null).
+ERROR:  new row for relation "comments" violates check constraint "ck_state"
+DETAIL:  Failing row contains (2aefd9b6-6d99-4b39-98f1-1cacf61dc132, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, null, null, x, DELETED, 2026-10-28 14:57:35.015581+00, 2026-10-28 14:57:35.015556+00, null).
+== T1g DELETED인데 body 존재
+== T1h 코드 포인트 길이: 이모지 1000개 OK / 1001개 거절 (char_length vs octet_length)
+  cl  | oct  | len
+------+------+------
+ 1000 | 4000 | 1000
+(1 row)
+
+      r
+-------------
+ T1h 1000 ok
+(1 row)
+
+== T1i 빈 문자열
+ERROR:  new row for relation "comments" violates check constraint "ck_len"
+DETAIL:  Failing row contains (624980f0-54b1-45ae-9265-ff4a3c915ae6, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, null, null, 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀..., ACTIVE, 2026-10-28 14:57:35.016052+00, null, null).
+== T1j NUL 문자
+ERROR:  new row for relation "comments" violates check constraint "ck_len"
+DETAIL:  Failing row contains (cdb4a6cf-4675-4c39-90de-366757c6181b, 00000000-0000-0000-0000-0000000000b1, 00000000-0000-0000-0000-0000000000a1, null, null, , ACTIVE, 2026-10-28 14:57:35.016187+00, null, null).
+ERROR:  invalid byte sequence for encoding "UTF8": 0x00
+ ?column?
+----------
+ a\000b
+(1 row)
+
+== T1k 고립 서로게이트 UTF-8 바이트(ED A0 80)
+ERROR:  invalid byte sequence for encoding "UTF8": 0xed 0xa0 0x80
+== T1l 루트가 아닌 댓글을 root_comment_id로 지정 (기본 스키마가 막는지)
+                      r                      | count
+---------------------------------------------+-------
+ T1l 기본 스키마는 root가 답글인 행을 허용함 |     1
+(1 row)
+
+################ t1m.sql
+== T1m 대안: 생성 컬럼 thread_root + unique(post_id,thread_root,id) + FK(post_id,root_comment_id,reply_to_comment_id)
+NOTICE:  table "c2" does not exist, skipping
+          r           | count
+----------------------+-------
+ T1m 정상 3건 삽입 ok |     3
+(1 row)
+
+-- 답글을 root로 지정 (root=reply2, reply_to=reply2) : 거절되어야 함
+-- root는 R인데 부모가 다른 스레드의 댓글: 거절되어야 함
+ERROR:  insert or update on table "c2" violates foreign key constraint "fk_thread"
+DETAIL:  Key (post_id, root_comment_id, reply_to_comment_id)=(00000000-0000-0000-0000-0000000000b1, 30000000-0000-0000-0000-000000000002, 30000000-0000-0000-0000-000000000002) is not present in table "c2".
+ERROR:  insert or update on table "c2" violates foreign key constraint "fk_thread"
+DETAIL:  Key (post_id, root_comment_id, reply_to_comment_id)=(00000000-0000-0000-0000-0000000000b1, 30000000-0000-0000-0000-000000000001, 30000000-0000-0000-0000-000000000010) is not present in table "c2".
+                      r                      | count
+---------------------------------------------+-------
+ T1m 거절 후 행 수(기대 4: R,r2,r3,다른root) |     4
+(1 row)
+
+################ t2c.sql
+== T2c 동률: 부모와 자식의 created_at이 같고 자식 id < 부모 id 이면 (created_at,id) 정렬에서 자식이 앞서는가
+    body
+------------
+ child-tie
+ parent-tie
+(2 rows)
+
+== T2d 후보 (a): 부모 FOR SHARE + GREATEST(clock_timestamp(), parent.created_at + 1µs). 부모 시각이 미래(+1h)여도 자식이 엄격히 큰지
+      diff       | strictly_greater
+-----------------+------------------
+ 00:00:00.000001 | t
+(1 row)
+
+== T2e 부모가 삭제되었으면 같은 문장이 0행을 삽입하는가(409 판단 근거)
+              r              | count
+-----------------------------+-------
+ inserted rows (삭제된 부모) |     0
+(1 row)
+
+== T2f 정밀도: timestamptz는 마이크로초 6자리
+     rounded_from_7_digits     |             us
+-------------------------------+-----------------------------
+ 2026-01-01 00:00:00.123457+00 | 2026-01-01T00:00:00.123456Z
+(1 row)
+
+################ t5c.sql
+== T5c DEFERRABLE FK: 같은 트랜잭션에서 요청 행을 먼저, 댓글을 나중에 삽입 후 커밋
+       r       | count
+---------------+-------
+ T5c commit ok |     1
+(1 row)
+
+== T5d 댓글을 만들지 않고 커밋하면 (FK 지연 검사가 커밋에서 실패하는가)
+ERROR:  insert or update on table "idempotency_requests" violates foreign key constraint "fk_idem_comment"
+DETAIL:  Key (comment_id)=(e0000000-0000-0000-0000-0000000000c9) is not present in table "comments".
+                 r                 | count
+-----------------------------------+-------
+ T5d 요청 행 수(기대 1: a2 미생성) |     1
+(1 row)
+
+################ t6.sql
+== T6 준비: 원댓글 20000개 + 원댓글 1개에 답글 5000개
+== T6a 원댓글 목록 키셋 (행 값 비교 + 부분 인덱스) EXPLAIN
+                                                                                                    QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=20 loops=1)
+   ->  Index Only Scan using ix_roots on comments (actual rows=20 loops=1)
+         Index Cond: ((post_id = '00000000-0000-0000-0000-0000000000b1'::uuid) AND (ROW(created_at, id) > ROW('2026-02-01 03:00:00+00'::timestamp with time zone, '00000000-0000-0000-0000-000000000000'::uuid)))
+         Heap Fetches: 20
+(4 rows)
+
+== T6b 답글 목록 키셋 EXPLAIN
+                                                                                                        QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=20 loops=1)
+   ->  Index Only Scan using ix_replies on comments (actual rows=20 loops=1)
+         Index Cond: ((root_comment_id = 'f0000000-0000-0000-0000-000000000001'::uuid) AND (ROW(created_at, id) > ROW('2026-03-02 00:30:00+00'::timestamp with time zone, '00000000-0000-0000-0000-000000000000'::uuid)))
+         Heap Fetches: 20
+(4 rows)
+
+== T6c 필터(원댓글 작성자 종류) 포함 EXPLAIN
+                                                                                                       QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=0 loops=1)
+   ->  Nested Loop (actual rows=0 loops=1)
+         ->  Index Scan using ix_roots on comments c (actual rows=9206 loops=1)
+               Index Cond: ((post_id = '00000000-0000-0000-0000-0000000000b1'::uuid) AND (ROW(created_at, id) > ROW('2026-02-01 03:00:00+00'::timestamp with time zone, '00000000-0000-0000-0000-000000000000'::uuid)))
+         ->  Memoize (actual rows=0 loops=9206)
+               Cache Key: c.author_id
+               Cache Mode: logical
+               Hits: 9205  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+               ->  Index Scan using actors_pkey on actors a (actual rows=0 loops=1)
+                     Index Cond: (id = c.author_id)
+                     Filter: ((kind)::text = 'AI'::text)
+                     Rows Removed by Filter: 1
+(12 rows)
+
+== T6d 커서를 밀리초로 인코딩하면: 같은 밀리초의 서로 다른 마이크로초 행
+-- 1페이지: us-1까지 읽고, 커서를 (a) 마이크로초 (b) 밀리초 절단으로 인코딩해 2페이지 조회
+      ?column?
+---------------------
+ (a) µs 커서 -> us-2
+(1 row)
+
+         ?column?
+--------------------------
+ (b) ms 커서 -> us-1,us-2
+(1 row)
+
+################ t2.sh
+== T2a now()(트랜잭션 시작 시각)로 created_at을 채우면: 먼저 시작한 트랜잭션의 자식이 늦게 커밋된 부모보다 이른 시각을 가질 수 있는가
+A parent created_at(now) = 2026-10-28 14:57:37.119073+00
+B now() = 2026-10-28 14:57:36.100605+00
+
+결과: child.created_at < parent.created_at ? true  (child 2026-10-28 14:57:36.100605+00 / parent 2026-10-28 14:57:37.119073+00)
+
+== T2b 같은 시나리오에서 clock_timestamp()(실행 시점 시각)를 쓰면
+
+결과: child.created_at > parent.created_at ? true
+################ t3.sh
+== T3 문제 B: 커밋이 늦은 행이 키셋 커서 뒤로 밀려 건너뛰어지는가
+page1 rows: X-other  cursor=2026-10-28 14:57:43.722002+00|80000000-0000-0000-0000-0000000000b1
+
+page2 (cursor 이후) rows:
+C-child
+전체(참고, 시각순):
+P-parent @2026-10-28 14:57:42.700245+00
+X-other @2026-10-28 14:57:43.722002+00
+C-child @2026-10-28 14:57:46.760029+00
+################ t3b.sh
+== T3b 완화 후보(실험): 진행 중 트랜잭션보다 오래된 xmin 행만 노출
+A 진행 중 page1 (필터 적용): []  (빈 값이면 X 숨김)
+A 진행 중 page1 (필터 없음): [X-other]
+
+A 커밋 후 page1 (필터 적용), limit 2: P-parent,X-other
+################ t4.sh
+== T4a FK 검사만으로(FOR SHARE 없이) 자식 삽입 중 부모 삭제가 막히는가
+삭제 UPDATE 소요: 0.06s (≈0이면 FK가 막지 못함)
+
+부모 status=DELETED, 자식 존재=1
+
+== T4b 부모 SELECT … WHERE status='ACTIVE' FOR SHARE 후 자식 삽입 중 삭제 시도
+A locked a0000000-0000-0000-0000-000000000001
+
+삭제 UPDATE 소요: 2.04s (≈2~3이면 FOR SHARE가 삭제를 대기시킴)
+부모 status=DELETED, 자식 존재=1
+
+== T4c 삭제 트랜잭션이 먼저 진행 중(미커밋)일 때 FOR SHARE … WHERE status='ACTIVE'는?
+
+FOR SHARE 결과 행 수: 0 (0이면 삭제 커밋 후 ACTIVE 조건 재평가로 제외됨, 소요 2.06s)
+################ t5.sh
+== T5a 같은 키 동시 요청: 첫 트랜잭션이 선점(미커밋)한 동안 두 번째 INSERT … ON CONFLICT DO NOTHING 은 어떻게 동작하는가
+A inserted
+
+B 결과: [0 rows (conflict)], 소요 2.05s (≈2~3이면 첫 트랜잭션 종료까지 대기)
+B 후속 SELECT(같은 키의 comment_id): c0000000-0000-0000-0000-0000000000c1
+
+== T5b 첫 트랜잭션이 롤백되면 두 번째가 선점에 성공하는가
+
+ERROR:  insert or update on table "idempotency_requests" violates foreign key constraint "fk_idem_comment"
+DETAIL:  Key (comment_id)=(c0000000-0000-0000-0000-0000000000d2) is not present in table "comments".
+B 결과: [0 rows] 소요 2.04s — 단, comment_id FK(DEFERRABLE)가 커밋 시 검사되므로 이 INSERT만으로는 커밋 불가. (아래 5c)

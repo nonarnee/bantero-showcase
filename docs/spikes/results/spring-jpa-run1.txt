@@ -1,0 +1,22 @@
+    FINDING: Flyway+ddl-auto=validate 컨텍스트 기동 성공. flyway_schema_history 행=1, PostgreSQL 17.11 (Debian 17.11
+SpikeTests > flywayAndValidate() PASSED
+    FINDING: 앱이 UUID를 직접 할당한 신규 엔티티: repository.save() prepared statements=2 (2면 SELECT+INSERT=merge), em.persist()=1
+SpikeTests > saveWithAssignedUuidIsMergeOrPersist() PASSED
+    FINDING: 읽기 전용 @ManyToOne 중복 매핑: replyTo 프록시=true, getter로 읽은 replyTo.body=root (public 필드 직접 접근 값=null ← 프록시 필드는 null이므로 getter 필요), replyToCommentId=f6904919-121a-43c2-9c57-7a7fcded976b
+SpikeTests > readOnlyAssociationMapping() PASSED
+    FINDING: HQL 튜플 비교 (c.createdAt, c.id) > (:ts, :id): 성공, 결과=3건
+    FINDING: HQL OR 형태 키셋: 3건
+SpikeTests > tupleComparisonHql() PASSED
+    FINDING: Instant 왕복: micro 저장→2026-01-01T00:00:00.123456Z / nanos(…123456789) 저장→2026-01-01T00:00:00.123457Z
+    FINDING: Instant.now() 정밀도 샘플: 2026-10-28T14:59:51.793025Z
+SpikeTests > instantPrecisionRoundTrip() PASSED
+    FINDING: Jackson 3 응답(Instant 직렬화 포함): 200 {"body":"hi😀","length":4,"codePoints":3,"hex":["0068","0069","d83d","de00"],"createdAt":"2026-01-01T00:00:00.123456Z"}
+    FINDING: Jackson 3 고립 서로게이트 JSON \ud800 입력: 200 {"body":"a\uD800b","length":3,"codePoints":3,"hex":["0061","d800","0062"],"createdAt":"2026-01-01T00:00:00.123456Z"}
+    FINDING: Jackson 3 NUL JSON \u0000 입력: 200 {"body":"a\u0000b","length":3,"codePoints":3,"hex":["0061","0000","0062"],"createdAt":"2026-01-01T00:00:00.123456Z"}
+SpikeTests > jacksonJsonHandling() PASSED
+    FINDING: NUL 저장: 실패 → PSQLException: ERROR: invalid byte sequence for encoding "UTF8": 0x00
+    FINDING: lone-surrogate 저장: 성공, 저장된 값 코드유닛=[0061, 003f, 0062]
+SpikeTests > jdbcWithNulAndLoneSurrogate() PASSED
+    FINDING: JdbcTemplate에서 ON CONFLICT DO NOTHING: 선점자 영향 행=1, 후발자 영향 행=0(0=충돌), 후발자 대기 2008ms, 저장된 comment_id==선점자? true
+SpikeTests > concurrentIdempotencyClaim() PASSED
+BUILD SUCCESSFUL in 7s

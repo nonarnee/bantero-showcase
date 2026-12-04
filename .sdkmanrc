@@ -1,0 +1,5 @@
+# SDKMAN 편의 설정(선택). 권위 있는 기준은 docs/IMPLEMENTATION-v01.md §2.1(승인 패치)이며 CI 와 맞춘다.
+# 식별자 21.0.13.1+2-tem 은 2026-11-24 SDKMAN 목록에서 확인하지 못했다(API 접근 불가). `sdk list java` 로 확인하고,
+# 없으면 다른 버전을 고르지 말고 Adoptium 공식 tarball(같은 21.0.13.1+2, 체크섬 대조)을 쓴다.
+java=21.0.13.1+2-tem
+gradle=8.14.6

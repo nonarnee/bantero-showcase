@@ -1,0 +1,82 @@
+# 백엔드 CI: Temurin 21 + Gradle Wrapper + PostgreSQL 17 Testcontainers 로 `./gradlew clean build` 를 실행한다.
+# 범위: 빌드와 테스트만. 배포·Docker 이미지 발행·운영 환경 구성·비밀값 사용은 포함하지 않는다. 계획: docs/ci/backend-ci.md(비공개 원본 문서)
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+      - '.github/scripts/test_summary.py'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+      - '.github/scripts/test_summary.py'
+
+# 저장소 내용을 읽는 권한만 준다. pull_request_target 은 쓰지 않는다.
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: gradle clean build (Temurin 21, PostgreSQL 17 Testcontainers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up Temurin JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          # 프로젝트 승인 패치(IMPLEMENTATION-v01.md §2.1·§2.1.1). 해석에 실패하면 작업이 실패해야 하며 다른 버전으로 낮추지 않는다.
+          # 실제 버전은 아래 환경 출력(java -version, Gradle Launcher JVM)으로 확인한다.
+          java-version: '21.0.13.1+2'
+          cache: gradle
+
+      - name: Show environment
+        run: |
+          java -version
+          ./gradlew --version
+          docker version --format 'docker server {{.Server.Version}}'
+
+      - name: Build and test
+        run: ./gradlew clean build --console=plain
+
+      # 시험에 실제로 쓴 PostgreSQL 이미지의 태그·digest·버전을 남긴다(태그를 여기서 다시 적지 않는다).
+      - name: Show test database image
+        if: always()
+        run: |
+          docker images postgres --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}'
+          for img in $(docker images postgres --format '{{.Repository}}:{{.Tag}}'); do docker run --rm --entrypoint postgres "$img" --version; done
+
+      # 실패해도 결과를 볼 수 있도록 항상 실행한다. 작업 요약 화면과 단계 로그 양쪽에 출력한다(tee).
+      - name: Test summary
+        if: always()
+        run: python3 ../.github/scripts/test_summary.py build/test-results/test | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-reports
+          path: |
+            backend/build/reports/tests/test
+            backend/build/test-results/test
+          if-no-files-found: warn
+          retention-days: 7

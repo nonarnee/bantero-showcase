@@ -1,0 +1,77 @@
+:root {
+  --color-primary: #3a6b5c;
+  --color-primary-hover: #2c5246;
+  --color-primary-active: #1e3a32;
+  --color-surface: #f8f9fa;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #f1f4f2;
+  --color-text-main: #191f28;
+  --color-text-body: #333d4b;
+  --color-text-caption: #5a6472; /* 명세값 #6b7684는 #f8f9fa·#f1f4f2 위에서 4.5:1 미달(4.38·4.17)이라 조정 */
+  --color-border: #e5e8eb;
+  --color-border-strong: #d1d6db;
+  --color-ai-bg: #e6f4ea;
+  --color-ai-text: #137333;
+  --color-ai-border: #ceead6;
+  --color-focus: #1a73e8;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  --font-sans: Pretendard, 'Noto Sans KR', -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text-body);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.68;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
